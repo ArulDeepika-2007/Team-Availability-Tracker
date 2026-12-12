@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Availability Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar__inner">
+      <a href="#overview" class="brand" aria-label="TeamPulse Home">
+        <span class="brand__icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </span>
+        <span class="brand__text">
+          <span class="brand__title">TeamPulse</span>
+          <span class="brand__subtitle">Availability Tracker</span>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="#overview" class="nav__link nav__link--active">Overview</a>
+        <a href="#team-directory" class="nav__link">Team</a>
+        <button type="button" id="refresh-btn" class="btn btn--ghost" aria-label="Refresh team availability">
+          <svg class="btn__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span>Sync</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main container">
+    <section id="overview" class="dashboard-header" aria-labelledby="dashboard-title">
+      <div class="dashboard-header__intro">
+        <div class="live-pill">
+          <span class="live-pill__dot" aria-hidden="true"></span>
+          <span>Live Team Status</span>
+        </div>
+        <h1 id="dashboard-title" class="dashboard-title">Team Availability Dashboard</h1>
+        <p class="dashboard-subtitle">
+          Track real-time member availability across engineering, design, and product. Changes persist directly to the database.
+        </p>
+      </div>
+
+      <div class="stats-grid" aria-label="Availability summary">
+        <div class="stat-card stat-card--highlight">
+          <div class="stat-card__label">Available Members</div>
+          <div class="stat-card__value-row">
+            <span id="available-count" class="stat-card__value">0</span>
+            <span class="stat-card__total">/ <span id="total-count">0</span></span>
+          </div>
+          <div class="progress-bar" aria-hidden="true">
+            <div id="availability-progress" class="progress-bar__fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card__label">Not Available</div>
+          <div class="stat-card__value-row">
+            <span id="unavailable-count" class="stat-card__value stat-card__value--muted">0</span>
+          </div>
+          <p class="stat-card__hint">Currently away or offline</p>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card__label">Team Capacity</div>
+          <div class="stat-card__value-row">
+            <span id="availability-rate" class="stat-card__value">0%</span>
+          </div>
+          <p id="last-updated" class="stat-card__hint">Syncing...</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="error-banner" class="error-banner" role="alert" hidden>
+      <div class="error-banner__content">
+        <svg class="error-banner__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span id="error-message" class="error-banner__message"></span>
+      </div>
+      <button type="button" id="error-dismiss" class="error-banner__close" aria-label="Dismiss error message">
+        &times;
+      </button>
+    </div>
+
+    <section id="team-directory" class="directory" aria-labelledby="directory-heading">
+      <div class="toolbar">
+        <div class="toolbar__heading-group">
+          <h2 id="directory-heading" class="section-title">Team Members</h2>
+          <span id="visible-summary" class="visible-summary"></span>
+        </div>
+
+        <div class="toolbar__controls">
+          <div class="filter-group" role="tablist" aria-label="Filter team members by availability">
+            <button type="button" class="filter-btn filter-btn--active" data-filter="all" role="tab" aria-selected="true">
+              All <span class="filter-btn__count" id="filter-count-all">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="available" role="tab" aria-selected="false">
+              Available <span class="filter-btn__count" id="filter-count-available">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="unavailable" role="tab" aria-selected="false">
+              Not Available <span class="filter-btn__count" id="filter-count-unavailable">0</span>
+            </button>
+          </div>
+
+          <div class="search-box">
+            <svg class="search-box__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="search-input"
+              class="search-box__input"
+              placeholder="Search name or role..."
+              aria-label="Search team members by name or role"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div id="members-grid" class="members-grid" aria-live="polite">
+        <div class="loading-state">Loading team members...</div>
+      </div>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p class="empty-state__title">No matching team members</p>
+        <p class="empty-state__subtitle">Try clearing your search query or switching the availability filter.</p>
+        <button type="button" id="reset-filters-btn" class="btn btn--secondary">Show all members</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>Team Availability Tracker &middot; Built with Flask, SQLite &amp; Vanilla JS</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
